@@ -1,0 +1,15 @@
+package validator
+
+// Validator type which contains a map of validation errors
+type Validator struct {
+	Errors map[string]string
+}
+
+// Helper which creates a new Validator instance with an empty errors map
+func New() *Validator {
+	return &Validator{Errors: make(map[string]string)}
+}
+
+func (v *Validator) Valid() bool {
+	return len(v.Errors) == 0
+}
