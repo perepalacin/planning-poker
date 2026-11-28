@@ -22,8 +22,9 @@ type config struct {
 }
 
 type application struct {
-	config config
-	logger *slog.Logger
+	config  config
+	logger  *slog.Logger
+	roomHub *hub
 }
 
 func main() {
@@ -42,8 +43,9 @@ func run() error {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
 	app := &application{
-		config: cfg,
-		logger: logger,
+		config:  cfg,
+		logger:  logger,
+		roomHub: newHub(),
 	}
 	l, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.port))
 	if err != nil {

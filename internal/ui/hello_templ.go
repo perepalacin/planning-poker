@@ -26,7 +26,7 @@ func Hello() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>Go + templ + HTMX WebSocket</title><script src=\"https://unpkg.com\"></script><script src=\"https://unpkg.com\"></script></head><body><h1>WebSocket Echo</h1><div hx-ext=\"ws\" ws-connect=\"/ws/echo\"><form ws-send><input type=\"text\" name=\"message\" placeholder=\"Type a message...\" required> <button type=\"submit\">Send</button></form><div id=\"messages\"></div></div></body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\"><title>Go + templ + HTMX WebSocket</title><script src=\"https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js\" integrity=\"sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg\" crossorigin=\"anonymous\"></script><script src=\"https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.4\" integrity=\"sha384-1RwI/nvUSrMRuNj7hX1+27J8XDdCoSLf0EjEyF69nacuWyiJYoQ/j39RT1mSnd2G\" crossorigin=\"anonymous\"></script></head><body><h1>Planning Poker!</h1><div hx-ext=\"ws\" ws-connect=\"/ws/create-room\"><form ws-send hx-on::ws-after-send=\"this.reset()\"><input type=\"text\" name=\"name\" placeholder=\"Name of the room\" required> <input type=\"number\" name=\"votingTime\" placeholder=\"Insert time for voting\" required> <input type=\"number\" name=\"scale\" placeholder=\"0 for fibonnaci, 1 for tshirt sized\" required> <button type=\"submit\">Send</button></form><div id=\"messages\"></div></div></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +58,7 @@ func MessageFragment(text string) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hello.templ`, Line: 27, Col: 10}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/hello.templ`, Line: 29, Col: 10}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {

@@ -6,14 +6,16 @@ templ Hello() {
 	<head>
 		<meta charset="UTF-8"/>
 		<title>Go + templ + HTMX WebSocket</title>
-		<script src="https://unpkg.com"></script>
-		<script src="https://unpkg.com"></script>
+		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+		<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.4" integrity="sha384-1RwI/nvUSrMRuNj7hX1+27J8XDdCoSLf0EjEyF69nacuWyiJYoQ/j39RT1mSnd2G" crossorigin="anonymous"></script>
 	</head>
 	<body>
-		<h1>WebSocket Echo</h1>
-		<div hx-ext="ws" ws-connect="/ws/echo">
-			<form ws-send>
-				<input type="text" name="message" placeholder="Type a message..." required/>
+		<h1>Planning Poker!</h1>
+		<div hx-ext="ws" ws-connect="/ws/create-room">
+			<form ws-send hx-on::ws-after-send="this.reset()">
+				<input type="text" name="name" placeholder="Name of the room" required/>
+				<input type="number" name="votingTime" placeholder="Insert time for voting" required/>
+				<input type="number" name="scale" placeholder="0 for fibonnaci, 1 for tshirt sized" required/>
 				<button type="submit">Send</button>
 			</form>
 			<div id="messages"></div>
