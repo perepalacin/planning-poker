@@ -1,6 +1,9 @@
 package data
 
-import "time"
+import (
+	"time"
+	"uuid"
+)
 
 type TicketEstimationScale int
 
@@ -9,9 +12,16 @@ const (
 	TshirtSizes
 )
 
-type Room struct {
+type CreateRoomRequest struct {
 	Name       string                `json:"name"`
 	VotingTime uint8                 `json:"votingTime,string"` // time to vote in seconds
 	Scale      TicketEstimationScale `json:"scale,string"`
-	createdAt  time.Time             `json:"-"`
+}
+
+type Room struct {
+	ID         uuid.UUID             `json:"id"`
+	Name       string                `json:"name"`
+	VotingTime uint8                 `json:"votingTime,string"` // time to vote in seconds
+	Scale      TicketEstimationScale `json:"scale,string"`
+	CreatedAt  time.Time             `json:"createdAt"`
 }

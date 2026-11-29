@@ -1,0 +1,61 @@
+package ui
+
+import (
+	"fmt"
+	"github.com/perepalacin/internal/data"
+)
+
+templ RoomsPage(rooms []data.Room) {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<title>Planning Poker</title>
+		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+		<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.4" integrity="sha384-1RwI/nvUSrMRuNj7hX1+27J8XDdCoSLf0EjEyF69nacuWyiJYoQ/j39RT1mSnd2G" crossorigin="anonymous"></script>
+	</head>
+	<body>
+		<h1>Planning Poker!</h1>
+
+		<!-- Form submits via standard HTTP POST -->
+		<form hx-post="/rooms" hx-swap="none" hx-on::after-request="if(event.detail.successful) this.reset()">
+			<input type="text" name="name" placeholder="Name of the room" required/>
+			<input type="number" name="votingTime" placeholder="Insert time for voting" required/>
+			<input type="number" name="scale" placeholder="0 for fibonacci, 1 for t-shirt sized" required/>
+			<button type="submit">Create Room</button>
+		</form>
+
+		<hr/>
+
+		<h2>Open Rooms</h2>
+		<!-- WebSocket listens for live updates -->
+		<div hx-ext="ws" ws-connect="/ws/rooms">
+			<ul id="open-rooms">
+				if len(rooms) == 0 {
+					<li id="empty-rooms-msg">No open rooms yet. Create one above!</li>
+				} else {
+					for _, room := range rooms {
+						@RoomListItem(room)
+					}
+				}
+			</ul>
+		</div>
+	</body>
+	</html>
+}
+
+// RoomListItem renders a single room row (used both on initial load and live broadcasts)
+templ RoomListItem(room data.Room) {
+	<li>
+		<strong>{ room.Name }</strong> — Voting Time: { fmt.Sprintf("%d", room.VotingTime) }s | Scale: { fmt.Sprintf("%v", room.Scale) }
+	</li>
+}
+
+// NewRoomOOBFragment wraps RoomListItem for WebSocket OOB updates
+templ NewRoomOOBFragment(room data.Room) {
+	<ul id="open-rooms" hx-swap-oob="afterbegin">
+		@RoomListItem(room)
+	</ul>
+	// Remove the empty state placeholder if it was still visible
+	<li id="empty-rooms-msg" hx-swap-oob="delete"></li>
+}

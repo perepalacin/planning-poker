@@ -12,6 +12,9 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/perepalacin/internal/data"
+	"github.com/perepalacin/internal/storage"
 )
 
 const version = "1.0.0"
@@ -22,9 +25,10 @@ type config struct {
 }
 
 type application struct {
-	config  config
-	logger  *slog.Logger
-	roomHub *hub
+	config   config
+	logger   *slog.Logger
+	roomHub  *hub
+	database storage.Storage[data.Room]
 }
 
 func main() {
@@ -43,9 +47,10 @@ func run() error {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
 	app := &application{
-		config:  cfg,
-		logger:  logger,
-		roomHub: newHub(),
+		config:   cfg,
+		logger:   logger,
+		roomHub:  newHub(),
+		database: *storage.NewStorage[data.Room](),
 	}
 	l, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.port))
 	if err != nil {

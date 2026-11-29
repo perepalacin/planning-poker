@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sort"
 	"time"
+	"uuid"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
@@ -27,7 +29,7 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 
 	l := rate.NewLimiter(rate.Every(time.Millisecond*100), 10)
 	for {
-		err = app.echoCreatedRoom(r.Context(), c, l)
+		err = app.handleCreateRoom(r.Context(), c, l)
 		if websocket.CloseStatus(err) == websocket.StatusNormalClosure || websocket.CloseStatus(err) == websocket.StatusGoingAway {
 			return
 		}
@@ -38,21 +40,49 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 	}
 }
 
-func (app *application) echoCreatedRoom(ctx context.Context, c *websocket.Conn, l *rate.Limiter) error {
+func (app *application) handleCreateRoom(ctx context.Context, c *websocket.Conn, l *rate.Limiter) error {
 	if err := l.Wait(context.Background()); err != nil {
 		return err
 	}
 
-	var room data.Room
+	var input data.CreateRoomRequest
 
-	if err := wsjson.Read(ctx, c, &room); err != nil {
+	if err := wsjson.Read(ctx, c, &input); err != nil {
 		return err
 	}
+
 	app.logger.Info("create-room message received")
 
-	if err := app.roomHub.broadcastTemplate(ctx, ui.MessageFragment(room.Name)); err != nil {
+	var newRoom data.Room
+
+	if input.Name != "" {
+		newRoom.Name = input.Name
+	}
+	if input.Scale != -1 {
+		newRoom.Scale = input.Scale
+	}
+	if input.VotingTime != 2 {
+		newRoom.VotingTime = input.VotingTime
+	}
+	newRoom.CreatedAt = time.Now()
+	newRoom.ID = uuid.New()
+	app.database.Save(uuid.New().String(), newRoom)
+
+	if err := app.roomHub.broadcastTemplate(ctx, ui.MessageFragment(newRoom.Name)); err != nil {
 		return fmt.Errorf("Failed to render templ fragment: %w", err)
 	}
-
 	return nil
+}
+
+func (app *application) listAllOpenRooms() []data.Room {
+	rooms, ok := app.database.FindAll()
+	if !ok {
+		return nil
+	}
+
+	sort.Slice(rooms, func(i, j int) bool {
+		return rooms[i].CreatedAt.After(rooms[j].CreatedAt)
+	})
+
+	return rooms
 }

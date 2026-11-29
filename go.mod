@@ -1,6 +1,6 @@
 module github.com/perepalacin
 
-go 1.26.8
+go 1.27.4
 
 require (
 	github.com/a-h/parse v0.0.42 // indirect
