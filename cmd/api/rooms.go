@@ -27,6 +27,10 @@ func (app *application) listAllOpenRooms() []data.Room {
 	return rooms
 }
 
+func (app *application) findById(id uuid.UUID) (data.Room, bool) {
+	return app.database.FindById(id.String())
+}
+
 func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request) {
 	app.logger.Info("Creating new room")
 	var input data.CreateRoomRequest
@@ -43,6 +47,8 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 		Scale:      input.Scale,
 		VotingTime: input.VotingTime,
 		CreatedAt:  time.Now(),
+		Status:     data.WaitingMembers,
+		UpdatedAt:  time.Now(),
 	}
 
 	v := validator.New()
@@ -93,6 +99,47 @@ func (app *application) joinRoomHubHanlder(w http.ResponseWriter, r *http.Reques
 				app.logger.Error("Websocket read error", "remote_addr", r.RemoteAddr, "err", err)
 			}
 			return
+		}
+	}
+}
+
+func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	id, err := app.readUuidParam(r)
+	if err != nil {
+		// app.notFoundResponse(w, r)
+		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	room, ok := app.database.FindById(id.String())
+
+	if !ok {
+		// app.notFoundResponse(w, r)
+		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
+			app.serverErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	switch room.Status {
+	case data.WaitingMembers:
+		if err := ui.RoomPendingPage(room, []string{"hello", "Paquito el chocolatero"}).Render(r.Context(), w); err != nil {
+			app.serverErrorResponse(w, r, err)
+		}
+	case data.OnGoing:
+		if err := ui.RoomOnGoingPage(room).Render(r.Context(), w); err != nil {
+			app.serverErrorResponse(w, r, err)
+		}
+	case data.Finished:
+		if err := ui.RoomFinishedPage(room).Render(r.Context(), w); err != nil {
+			app.serverErrorResponse(w, r, err)
+		}
+	default:
+		if err := ui.RoomNotFoundPage(room.ID.String()).Render(r.Context(), w); err != nil {
+			app.serverErrorResponse(w, r, err)
 		}
 	}
 }

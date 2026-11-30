@@ -1,0 +1,99 @@
+package ui
+
+import (
+	"fmt"
+	"github.com/perepalacin/internal/data"
+)
+
+templ roomLayout(title string, wsURL string) {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<title>{ title } — Planning Poker</title>
+		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+		<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.4" integrity="sha384-1RwI/nvUSrMRuNj7hX1+27J8XDdCoSLf0EjEyF69nacuWyiJYoQ/j39RT1mSnd2G" crossorigin="anonymous"></script>
+		<style>
+			.room-container {
+				max-width: 720px;
+				margin: 2rem auto;
+				font-family: system-ui, sans-serif;
+			}
+			.room-meta {
+				display: flex;
+				flex-direction: row;
+				gap: 1.5rem;
+				align-items: center;
+				margin: 0.5rem 0 1.5rem;
+			}
+			.player-list {
+				list-style: none;
+				padding: 0;
+				margin: 0.75rem 0 0;
+			}
+			.player-list li {
+				padding: 0.4rem 0;
+				border-bottom: 1px solid #e5e7eb;
+			}
+		</style>
+	</head>
+	<body>
+		<main class="room-container" hx-ext="ws" ws-connect={ wsURL }>
+			{ children... }
+		</main>
+	</body>
+	</html>
+}
+
+templ RoomPendingPage(room data.Room, players []string) {
+	@roomLayout(room.Name, fmt.Sprintf("/ws/rooms/%s", room.ID.String())) {
+		<div id="room-state">
+			<h1>{ room.Name }</h1>
+			<div class="room-meta">
+				<span><strong>Scale:</strong> { room.Scale.String() }</span>
+				<span><strong>Voting Time:</strong> { fmt.Sprintf("%d", room.VotingTime) }</span>
+			</div>
+
+			<h2>Players Joining</h2>
+			<ul id="room-players" class="player-list">
+				if len(players) == 0 {
+					<li id="empty-players-msg">Waiting for players to join...</li>
+				} else {
+					for _, player := range players {
+						<li>{ player }</li>
+					}
+				}
+			</ul>
+		</div>
+	}
+}
+
+templ RoomOnGoingPage(room data.Room) {
+	@roomLayout(room.Name, fmt.Sprintf("/ws/rooms/%s", room.ID.String())) {
+		<div id="room-state">
+			<h1>{ room.Name }</h1>
+			<p id="game-live-banner">GAMe is live</p>
+		</div>
+	}
+}
+
+templ RoomFinishedPage(room data.Room) {
+	@roomLayout(room.Name, fmt.Sprintf("/ws/rooms/%s", room.ID.String())) {
+		<div id="room-state">
+			<h1>{ room.Name }</h1>
+			<p id="lobby-ended-banner">this lobby has ended</p>
+		</div>
+	}
+}
+
+templ RoomNotFoundPage(roomID string) {
+	@roomLayout("Room Not Found", "") {
+		<div id="room-state">
+			<h1>Room Not Found</h1>
+			<p>We couldnt find a room with ID <code>{ roomID }</code>. It may have been closed or never existed.</p>
+			<p>
+				<a href="/rooms">Back to Open Rooms</a>
+			</p>
+		</div>
+	}
+}

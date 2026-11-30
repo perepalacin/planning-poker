@@ -38,3 +38,11 @@ func (s *Storage[T]) Remove(id string) {
 	defer s.mu.Unlock()
 	delete(s.table, id)
 }
+
+func (s *Storage[T]) FindById(id string) (T, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	value, ok := s.table[id]
+	return value, ok
+}

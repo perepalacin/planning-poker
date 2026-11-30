@@ -22,8 +22,22 @@ templ RoomsPage(rooms []data.Room) {
 		<form hx-ext="json-enc" hx-post="/create-room" hx-swap="none" hx-on::after-request="if(event.detail.successful) this.reset()">
 			<input type="text" name="name" placeholder="Name of the room" required/>
 			<input type="text" name="password" placeholder="Password of the room" required/>
-			<input type="number" name="votingTime" placeholder="Insert time for voting" required/>
-			<input type="number" name="scale" placeholder="0 for fibonacci, 1 for t-shirt sized" required/>
+
+			<select name="votingTime" required>
+				<option value="" disabled selected>Select voting time (minutes)</option>
+				<option value="1">1</option>
+				<option value="2">2</option>
+				<option value="3">3</option>
+				<option value="4">4</option>
+				<option value="5">5</option>
+			</select>
+
+			<select name="scale" required>
+				<option value="" disabled selected>Select estimation scale</option>
+				<option value="fibonacci">Fibonacci</option>
+				<option value="tshirt_sizes">T-Shirt Sizes</option>
+			</select>
+
 			<button type="submit">Create Room</button>
 		</form>
 
@@ -48,8 +62,16 @@ templ RoomsPage(rooms []data.Room) {
 
 // RoomListItem renders a single room row (used both on initial load and live broadcasts)
 templ RoomListItem(room data.Room) {
-	<li>
-		<strong>{ room.Name }</strong> — Voting Time: { fmt.Sprintf("%d", room.VotingTime) }s | Scale: { fmt.Sprintf("%v", room.Scale) }
+	<li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+		<a
+			href={ templ.SafeURL(fmt.Sprintf("/rooms/%s", room.ID.String())) }
+			style="display: inline-block; padding: 0.25rem 0.65rem; border: 1px solid #333; border-radius: 4px; text-decoration: none;"
+		>
+			Join
+		</a>
+		<span>
+			<strong>{ room.Name }</strong> — Voting Time: { fmt.Sprintf("%d", room.VotingTime) }s | Scale: { room.Scale.String() }
+		</span>
 	</li>
 }
 
@@ -58,6 +80,6 @@ templ NewRoomOOBFragment(room data.Room) {
 	<ul id="open-rooms" hx-swap-oob="afterbegin">
 		@RoomListItem(room)
 	</ul>
-	// Remove the empty state placeholder if it was still visible
+	<!-- Remove empty placeholder if present -->
 	<li id="empty-rooms-msg" hx-swap-oob="delete"></li>
 }

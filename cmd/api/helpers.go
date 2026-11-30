@@ -6,9 +6,23 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"uuid"
+
+	"github.com/julienschmidt/httprouter"
 )
 
 type envelope map[string]any
+
+func (app *application) readUuidParam(r *http.Request) (uuid.UUID, error) {
+	params := httprouter.ParamsFromContext(r.Context())
+
+	id, err := uuid.Parse(params.ByName("id"))
+	if err != nil {
+		return uuid.Nil(), errors.New("invalid id paramter")
+	}
+
+	return id, nil
+}
 
 func (app *application) writeJSON(w http.ResponseWriter, status int, data envelope, headers http.Header) error {
 	json, err := json.Marshal(data)
