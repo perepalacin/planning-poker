@@ -27,9 +27,9 @@ type config struct {
 type application struct {
 	config        config
 	logger        *slog.Logger
-	roomHub       *hub
 	roomDatabase  storage.Storage[data.Room]
 	usersDatabase storage.Storage[data.User]
+	hubs          *RoomHubs
 }
 
 func main() {
@@ -50,9 +50,9 @@ func run() error {
 	app := &application{
 		config:        cfg,
 		logger:        logger,
-		roomHub:       newHub(),
 		roomDatabase:  *storage.NewStorage[data.Room](),
 		usersDatabase: *storage.NewStorage[data.User](),
+		hubs:          initiateHubs(),
 	}
 	l, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.port))
 	if err != nil {

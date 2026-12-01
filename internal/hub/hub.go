@@ -1,4 +1,4 @@
-package main
+package hub
 
 import (
 	"bytes"
@@ -10,30 +10,30 @@ import (
 	"github.com/coder/websocket"
 )
 
-type hub struct {
+type Hub struct {
 	mu      sync.RWMutex
 	clients map[*websocket.Conn]struct{}
 }
 
-func newHub() *hub {
-	return &hub{
+func NewHub() *Hub {
+	return &Hub{
 		clients: make(map[*websocket.Conn]struct{}),
 	}
 }
 
-func (h *hub) add(c *websocket.Conn) {
+func (h *Hub) Add(c *websocket.Conn) {
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()
 }
 
-func (h *hub) delete(c *websocket.Conn) {
+func (h *Hub) Delete(c *websocket.Conn) {
 	h.mu.Lock()
 	delete(h.clients, c)
 	h.mu.Unlock()
 }
 
-func (h *hub) broadcastTemplate(ctx context.Context, component templ.Component) error {
+func (h *Hub) BroadcastTemplate(ctx context.Context, component templ.Component) error {
 	var buf bytes.Buffer
 	if err := component.Render(ctx, &buf); err != nil {
 		return err

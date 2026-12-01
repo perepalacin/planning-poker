@@ -19,7 +19,10 @@ func (app *application) routes() http.Handler {
 	router.HandlerFunc(http.MethodGet, "/api/v1/health", app.healthcheckHandler)
 	router.Handler(http.MethodPost, "/api/v1/sign-up", app.requiresUnauthenticatedUser(http.HandlerFunc(app.signUpHandler)))
 	router.Handler(http.MethodPost, "/api/v1/create-room", app.requireAuthenticatedUser(http.HandlerFunc(app.createRoomHandler)))
-	router.Handler(http.MethodGet, "/api/v1/ws/rooms", app.requireAuthenticatedUser(http.HandlerFunc(app.joinRoomHubHanlder)))
+	router.Handler(http.MethodPost, "/api/v1/join-room/:id", app.requireAuthenticatedUser(http.HandlerFunc(app.joinRoomHandler)))
+	router.Handler(http.MethodGet, "/api/v1/ws/rooms", app.requireAuthenticatedUser(http.HandlerFunc(app.joinLobbyHubHanlder)))
+	router.Handler(http.MethodGet, "/api/v1/ws/rooms/:id", app.requireAuthenticatedUser(http.HandlerFunc(app.joinRoomHubHanlder)))
+	router.Handler(http.MethodPost, "/api/v1/start/:id", app.requireAuthenticatedUser(http.HandlerFunc(app.startEstimatingHandler)))
 
 	router.HandlerFunc(http.MethodGet, "/api/v1/rooms-dump", app.roomsDBDump)
 	router.HandlerFunc(http.MethodGet, "/api/v1/users-dump", app.usersDBDump)

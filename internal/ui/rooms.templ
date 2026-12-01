@@ -63,12 +63,10 @@ templ RoomsPage(rooms []data.Room) {
 // RoomListItem renders a single room row (used both on initial load and live broadcasts)
 templ RoomListItem(room data.Room) {
 	<li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
-		<a
-			href={ templ.SafeURL(fmt.Sprintf("/rooms/%s", room.ID.String())) }
-			style="display: inline-block; padding: 0.25rem 0.65rem; border: 1px solid #333; border-radius: 4px; text-decoration: none;"
-		>
-			Join
-		</a>
+		<form hx-ext="json-enc" hx-post={templ.SafeURL(fmt.Sprintf("/api/v1/join-room/%s", room.ID.String()))} hx-on::after-request="if(event.detail.successful) this.reset()">
+			<input type="text" name="password" placeholder="Password of the room" required/>
+			<button type="submit">JOIN</button>
+		</form>
 		<span>
 			<strong>{ room.Name }</strong> — Voting Time: { fmt.Sprintf("%d", room.VotingTime) }s | Scale: { room.Scale.String() }
 		</span>

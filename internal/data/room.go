@@ -92,6 +92,10 @@ type CreateRoomRequest struct {
 	Scale      TicketEstimationScale `json:"scale,string"`
 }
 
+type JoinRoomRequest struct {
+	Password string `json:"password"`
+}
+
 type Room struct {
 	ID           uuid.UUID             `json:"id"`
 	Name         string                `json:"name"`

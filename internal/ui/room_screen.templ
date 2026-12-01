@@ -45,7 +45,7 @@ templ roomLayout(title string, wsURL string) {
 	</html>
 }
 
-templ RoomPendingPage(room data.Room, players []string) {
+templ RoomMemberPendingPage(room data.Room, players []string) {
 	@roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())) {
 		<div id="room-state">
 			<h1>{ room.Name }</h1>
@@ -55,15 +55,43 @@ templ RoomPendingPage(room data.Room, players []string) {
 			</div>
 
 			<h2>Players Joining</h2>
-			<ul id="room-players" class="player-list">
+			<!-- WebSocket listens for live updates -->
+			<ul id="room-players" class="player-list" hx-ext="ws" ws-connect={fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())}>
 				if len(players) == 0 {
 					<li id="empty-players-msg">Waiting for players to join...</li>
 				} else {
 					for _, player := range players {
-						<li>{ player }</li>
+						@PlayerItem(player)
 					}
 				}
 			</ul>
+		</div>
+	}
+}
+
+templ RoomAdminPendingPage(room data.Room, players []string) {
+	@roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())) {
+		<div id="room-state">
+			<h1>{ room.Name }</h1>
+			<div class="room-meta">
+				<span><strong>Scale:</strong> { room.Scale.String() }</span>
+				<span><strong>Voting Time:</strong> { fmt.Sprintf("%d", room.VotingTime) }</span>
+			</div>
+
+			<h2>Players Joining</h2>
+			<!-- WebSocket listens for live updates -->
+			<ul id="room-players" class="player-list" hx-ext="ws" ws-connect="/api/v1/ws/rooms/">
+				if len(players) == 0 {
+					<li id="empty-players-msg">Waiting for players to join...</li>
+				} else {
+					for _, player := range players {
+						@PlayerItem(player)
+					}
+				}
+			</ul>
+			<button hx-post={templ.SafeURL(fmt.Sprintf("/api/v1/start/%s", room.ID.String()))} >
+				Start estimating
+			</button>
 		</div>
 	}
 }
@@ -96,4 +124,23 @@ templ RoomNotFoundPage(roomID string) {
 			</p>
 		</div>
 	}
+}
+
+// PlayerItem renders a single player name
+templ PlayerItem(player string) {
+	<li>{player}</li>
+}
+
+templ NewPlayerOOBFragment(playerName string) {
+	<ul id="room-players" hx-swap-oob="beforeend">
+		@PlayerItem(playerName)
+	</ul>
+	<!-- Remove empty placeholder if present -->
+	<li id="empty-players-msg" hx-swap-oob="delete"></li>
+}
+
+templ EstimatingStartOOBFragment(word string) {
+	<ul id="room-players" hx-swap="beforeend">
+		<h1>{word}</h1>
+	</ul>
 }
