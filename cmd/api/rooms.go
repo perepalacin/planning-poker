@@ -49,28 +49,28 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var newRoom data.Room = data.Room{
-		ID:           uuid.New(),
-		Name:         input.Name,
-		Password:     input.Password,
-		Scale:        input.Scale,
-		VotingTime:   input.VotingTime,
-		CreatedAt:    time.Now(),
-		Status:       data.WaitingMembers,
-		UpdatedAt:    time.Now(),
-		Participants: []data.Participant{},
-	}
-
 	adminUser, ok := app.getContextUser(r)
-
 	if !ok {
 		app.unauthenticatedErrorResponse(w, r)
+		return
 	}
 
-	newRoom.Participants = append(newRoom.Participants, data.Participant{
-		User:    adminUser,
-		IsAdmin: true,
-	})
+	var newRoom data.Room = data.Room{
+		ID:         uuid.New(),
+		Name:       input.Name,
+		Password:   input.Password,
+		Scale:      input.Scale,
+		VotingTime: input.VotingTime,
+		CreatedAt:  time.Now(),
+		Status:     data.WaitingMembers,
+		UpdatedAt:  time.Now(),
+		Participants: []data.Participant{
+			{
+				User:    adminUser,
+				IsAdmin: true,
+			},
+		},
+	}
 
 	v := validator.New()
 	if data.ValidateRoom(v, &newRoom); !v.Valid() {
@@ -81,11 +81,15 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 	app.roomDatabase.Save(newRoom.ID.String(), newRoom)
 
 	if err := app.roomHub.broadcastTemplate(context.Background(), ui.NewRoomOOBFragment(newRoom)); err != nil {
-		return
+		app.logger.Error("failed to broadcast new room", "error", err, "room_id", newRoom.ID.String())
 	}
 
+	w.Header().Set("HX-Redirect", fmt.Sprintf("/rooms/%s", newRoom.ID.String()))
 	w.WriteHeader(http.StatusCreated)
-	w.Header().Set("HX-Redirect", fmt.Sprintf("/rooms/%d", newRoom.ID.String()))
+}
+
+func (app *application) joinRoomHandler(w http.ResponseWriter, r *http.Request) {
+
 }
 
 func (app *application) roomsPageHandler(w http.ResponseWriter, r *http.Request) {
@@ -140,6 +144,12 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 	switch room.Status {
 	case data.WaitingMembers:
 		names := make([]string, len(room.Participants))
+		user, ok := app.getContextUser(r)
+		if !ok {
+			app.unauthenticatedErrorResponse(w, r)
+			return
+		}
+		app.handleAddPlayerToRoom(room, user)
 		for i, p := range room.Participants {
 			names[i] = p.User.Name
 		}
@@ -166,4 +176,17 @@ func (app *application) roomsDBDump(w http.ResponseWriter, r *http.Request) {
 	headers := make(http.Header)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	app.writeJSON(w, http.StatusCreated, envelope{"room": rooms}, headers)
+}
+
+func (app *application) handleAddPlayerToRoom(room data.Room, user data.User) {
+	for _, p := range room.Participants {
+		if p.User.ID == user.ID {
+			return
+		}
+	}
+	room.Participants = append(room.Participants, data.Participant{
+		User:    user,
+		IsAdmin: false,
+	})
+	app.roomDatabase.Save(room.ID.String(), room)
 }

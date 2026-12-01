@@ -21,7 +21,7 @@ func (app *application) routes() http.Handler {
 	router.Handler(http.MethodPost, "/api/v1/create-room", app.requireAuthenticatedUser(http.HandlerFunc(app.createRoomHandler)))
 	router.Handler(http.MethodGet, "/api/v1/ws/rooms", app.requireAuthenticatedUser(http.HandlerFunc(app.joinRoomHubHanlder)))
 
-	router.HandlerFunc(http.MethodGet, "/api/v1/room-dump", app.roomsDBDump)
+	router.HandlerFunc(http.MethodGet, "/api/v1/rooms-dump", app.roomsDBDump)
 	router.HandlerFunc(http.MethodGet, "/api/v1/users-dump", app.usersDBDump)
 
 	return app.recoverPanic(router)
