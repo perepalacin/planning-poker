@@ -178,7 +178,7 @@ func RoomPendingPage(room data.Room, players []string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = roomLayout(room.Name, fmt.Sprintf("/ws/rooms/%s", room.ID.String())).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -234,7 +234,7 @@ func RoomOnGoingPage(room data.Room) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = roomLayout(room.Name, fmt.Sprintf("/ws/rooms/%s", room.ID.String())).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -290,7 +290,7 @@ func RoomFinishedPage(room data.Room) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = roomLayout(room.Name, fmt.Sprintf("/ws/rooms/%s", room.ID.String())).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -340,7 +340,7 @@ func RoomNotFoundPage(roomID string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</code>. It may have been closed or never existed.</p><p><a href=\"/rooms\">Back to Open Rooms</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</code>. It may have been closed or never existed.</p><p><a href=\"/api/v1/rooms\">Back to Open Rooms</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

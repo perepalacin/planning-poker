@@ -19,7 +19,7 @@ templ RoomsPage(rooms []data.Room) {
 		<h1>Planning Poker!</h1>
 
 		<!-- Form submits via standard HTTP POST -->
-		<form hx-ext="json-enc" hx-post="/create-room" hx-swap="none" hx-on::after-request="if(event.detail.successful) this.reset()">
+		<form hx-ext="json-enc" hx-post="/api/v1/create-room" hx-on::after-request="if(event.detail.successful) this.reset()">
 			<input type="text" name="name" placeholder="Name of the room" required/>
 			<input type="text" name="password" placeholder="Password of the room" required/>
 
@@ -45,7 +45,7 @@ templ RoomsPage(rooms []data.Room) {
 
 		<h2>Open Rooms</h2>
 		<!-- WebSocket listens for live updates -->
-		<div hx-ext="ws" ws-connect="/ws/rooms">
+		<div hx-ext="ws" ws-connect="/api/v1/ws/rooms">
 			<ul id="open-rooms">
 				if len(rooms) == 0 {
 					<li id="empty-rooms-msg">No open rooms yet. Create one above!</li>

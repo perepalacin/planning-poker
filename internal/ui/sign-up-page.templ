@@ -1,0 +1,25 @@
+package ui
+
+templ SignUpPage() {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<title>Planning Poker</title>
+		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+		<script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/json-enc.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.4" integrity="sha384-1RwI/nvUSrMRuNj7hX1+27J8XDdCoSLf0EjEyF69nacuWyiJYoQ/j39RT1mSnd2G" crossorigin="anonymous"></script>
+	</head>
+	<body>
+		<h1>Planning Poker!</h1>
+		<h2>Sign up!!</h2>
+		<!-- Form submits via standard HTTP POST -->
+		<form hx-ext="json-enc" hx-post="/api/v1/sign-up" hx-on::after-request="if(event.detail.successful) this.reset()">
+			<input type="text" name="name" placeholder="What's your name?" required/>
+			<button type="submit">Continue</button>
+		</form>
+
+		<hr/>
+	</body>
+	</html>
+}

@@ -93,14 +93,15 @@ type CreateRoomRequest struct {
 }
 
 type Room struct {
-	ID         uuid.UUID             `json:"id"`
-	Name       string                `json:"name"`
-	Password   string                `json:"password"`
-	VotingTime uint8                 `json:"votingTime,string"` // time to vote in seconds
-	Scale      TicketEstimationScale `json:"scale,string"`
-	Status     RoomStatus            `json:"status"`
-	CreatedAt  time.Time             `json:"createdAt"`
-	UpdatedAt  time.Time             `json:"updatedAt"`
+	ID           uuid.UUID             `json:"id"`
+	Name         string                `json:"name"`
+	Password     string                `json:"password"`
+	VotingTime   uint8                 `json:"votingTime,string"` // time to vote in seconds
+	Scale        TicketEstimationScale `json:"scale,string"`
+	Status       RoomStatus            `json:"status"`
+	Participants []Participant         `json:"participants"`
+	CreatedAt    time.Time             `json:"createdAt"`
+	UpdatedAt    time.Time             `json:"updatedAt"`
 }
 
 func (room *Room) MarshalScale() (uint8, error) {

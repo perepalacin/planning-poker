@@ -15,20 +15,29 @@ import (
 )
 
 func (app *application) listAllOpenRooms() []data.Room {
-	rooms, ok := app.database.FindAll()
+	rooms, ok := app.roomDatabase.FindAll()
 	if !ok {
 		return nil
 	}
 
-	sort.Slice(rooms, func(i, j int) bool {
-		return rooms[i].CreatedAt.After(rooms[j].CreatedAt)
+	activeRooms := []data.Room{}
+	for i := range rooms {
+		if rooms[i].UpdatedAt.After(time.Now().Add(time.Hour * -5)) {
+			activeRooms = append(activeRooms, rooms[i])
+		} else {
+			app.roomDatabase.Remove(rooms[i].ID.String())
+		}
+	}
+
+	sort.Slice(activeRooms, func(i, j int) bool {
+		return activeRooms[i].CreatedAt.After(rooms[j].CreatedAt)
 	})
 
 	return rooms
 }
 
 func (app *application) findById(id uuid.UUID) (data.Room, bool) {
-	return app.database.FindById(id.String())
+	return app.roomDatabase.FindById(id.String())
 }
 
 func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request) {
@@ -41,15 +50,24 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	var newRoom data.Room = data.Room{
-		ID:         uuid.New(),
-		Name:       input.Name,
-		Password:   input.Password,
-		Scale:      input.Scale,
-		VotingTime: input.VotingTime,
-		CreatedAt:  time.Now(),
-		Status:     data.WaitingMembers,
-		UpdatedAt:  time.Now(),
+		ID:           uuid.New(),
+		Name:         input.Name,
+		Password:     input.Password,
+		Scale:        input.Scale,
+		VotingTime:   input.VotingTime,
+		CreatedAt:    time.Now(),
+		Status:       data.WaitingMembers,
+		UpdatedAt:    time.Now(),
+		Participants: []data.Participant{},
 	}
+
+	// newRoom.Participants = append(newRoom.Participants, data.Participant{
+	// 	data.User{
+	// 		ID:   uuid.New(),
+	// 		Name: "joselito",
+	// 	},
+	// 	IsAdmin: true,
+	// })
 
 	v := validator.New()
 	if data.ValidateRoom(v, &newRoom); !v.Valid() {
@@ -57,7 +75,7 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	app.database.Save(newRoom.ID.String(), newRoom)
+	app.roomDatabase.Save(newRoom.ID.String(), newRoom)
 
 	if err := app.roomHub.broadcastTemplate(context.Background(), ui.NewRoomOOBFragment(newRoom)); err != nil {
 		return
@@ -71,6 +89,9 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 		app.serverErrorResponse(w, r, err)
 		return
 	}
+
+	w.Header().Set("HX-Redirect", fmt.Sprintf("/rooms/%d", newRoom.ID.String()))
+	w.WriteHeader(http.StatusCreated)
 }
 
 func (app *application) roomsPageHandler(w http.ResponseWriter, r *http.Request) {
@@ -114,7 +135,7 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	room, ok := app.database.FindById(id.String())
+	room, ok := app.roomDatabase.FindById(id.String())
 
 	if !ok {
 		// app.notFoundResponse(w, r)
@@ -142,4 +163,11 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 			app.serverErrorResponse(w, r, err)
 		}
 	}
+}
+
+func (app *application) roomsDBDump(w http.ResponseWriter, r *http.Request) {
+	rooms := app.listAllOpenRooms()
+	headers := make(http.Header)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	app.writeJSON(w, http.StatusCreated, envelope{"room": rooms}, headers)
 }
