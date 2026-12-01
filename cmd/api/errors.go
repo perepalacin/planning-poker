@@ -47,3 +47,8 @@ func (app *application) badRequestResponse(w http.ResponseWriter, r *http.Reques
 func (app *application) failedValidationResponse(w http.ResponseWriter, r *http.Request, errors map[string]string) {
 	app.errorResponse(w, r, http.StatusBadRequest, errors)
 }
+
+func (app *application) unauthenticatedErrorResponse(w http.ResponseWriter, r *http.Request) {
+	message := "the user is not authenticated and thus can't issue this request"
+	app.errorResponse(w, r, http.StatusUnauthorized, message)
+}

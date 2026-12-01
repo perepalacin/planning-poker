@@ -5,7 +5,7 @@ import (
 )
 
 type Participant struct {
-	user    User
+	User    User `json:"user"`
 	IsAdmin bool `json:"isAdming"`
 }
 

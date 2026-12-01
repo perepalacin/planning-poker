@@ -46,13 +46,14 @@ func (app *application) signUpHandler(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   60 * 60 * 24 * 7,
 	})
-	http.Redirect(w, r, "/rooms", http.StatusSeeOther)
 
 	w.Header().Set("HX-Redirect", "/rooms")
 	w.WriteHeader(http.StatusCreated)
 }
 
 func (app *application) loginPageHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("HX-Redirect", "/rooms")
+	w.WriteHeader(http.StatusCreated)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := ui.SignUpPage().Render(r.Context(), w); err != nil {
 		app.serverErrorResponse(w, r, err)

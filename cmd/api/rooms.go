@@ -61,13 +61,16 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 		Participants: []data.Participant{},
 	}
 
-	// newRoom.Participants = append(newRoom.Participants, data.Participant{
-	// 	data.User{
-	// 		ID:   uuid.New(),
-	// 		Name: "joselito",
-	// 	},
-	// 	IsAdmin: true,
-	// })
+	adminUser, ok := app.getContextUser(r)
+
+	if !ok {
+		app.unauthenticatedErrorResponse(w, r)
+	}
+
+	newRoom.Participants = append(newRoom.Participants, data.Participant{
+		User:    adminUser,
+		IsAdmin: true,
+	})
 
 	v := validator.New()
 	if data.ValidateRoom(v, &newRoom); !v.Valid() {
@@ -81,17 +84,8 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	headers := make(http.Header)
-	headers.Set("Location", fmt.Sprintf("/v1/rooms/%d", newRoom.ID))
-
-	err := app.writeJSON(w, http.StatusCreated, envelope{"room": newRoom}, headers)
-	if err != nil {
-		app.serverErrorResponse(w, r, err)
-		return
-	}
-
-	w.Header().Set("HX-Redirect", fmt.Sprintf("/rooms/%d", newRoom.ID.String()))
 	w.WriteHeader(http.StatusCreated)
+	w.Header().Set("HX-Redirect", fmt.Sprintf("/rooms/%d", newRoom.ID.String()))
 }
 
 func (app *application) roomsPageHandler(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +122,6 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	id, err := app.readUuidParam(r)
 	if err != nil {
-		// app.notFoundResponse(w, r)
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
 			app.serverErrorResponse(w, r, err)
 		}
@@ -138,7 +131,6 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 	room, ok := app.roomDatabase.FindById(id.String())
 
 	if !ok {
-		// app.notFoundResponse(w, r)
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
 			app.serverErrorResponse(w, r, err)
 		}
@@ -147,7 +139,11 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 
 	switch room.Status {
 	case data.WaitingMembers:
-		if err := ui.RoomPendingPage(room, []string{"hello", "Paquito el chocolatero"}).Render(r.Context(), w); err != nil {
+		names := make([]string, len(room.Participants))
+		for i, p := range room.Participants {
+			names[i] = p.User.Name
+		}
+		if err := ui.RoomPendingPage(room, names).Render(r.Context(), w); err != nil {
 			app.serverErrorResponse(w, r, err)
 		}
 	case data.OnGoing:
