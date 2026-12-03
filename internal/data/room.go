@@ -106,6 +106,7 @@ type Room struct {
 	Participants []Participant         `json:"participants"`
 	CreatedAt    time.Time             `json:"createdAt"`
 	UpdatedAt    time.Time             `json:"updatedAt"`
+	Tickets      []Ticket              `json:"tickets"`
 }
 
 func (room *Room) MarshalScale() (uint8, error) {

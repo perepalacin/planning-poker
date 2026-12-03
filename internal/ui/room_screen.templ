@@ -13,36 +13,28 @@ templ roomLayout(title string, wsURL string) {
 		<title>{ title } — Planning Poker</title>
 		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 		<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.4" integrity="sha384-1RwI/nvUSrMRuNj7hX1+27J8XDdCoSLf0EjEyF69nacuWyiJYoQ/j39RT1mSnd2G" crossorigin="anonymous"></script>
-		<style>
-			.room-container {
-				max-width: 720px;
-				margin: 2rem auto;
-				font-family: system-ui, sans-serif;
-			}
-			.room-meta {
-				display: flex;
-				flex-direction: row;
-				gap: 1.5rem;
-				align-items: center;
-				margin: 0.5rem 0 1.5rem;
-			}
-			.player-list {
-				list-style: none;
-				padding: 0;
-				margin: 0.75rem 0 0;
-			}
-			.player-list li {
-				padding: 0.4rem 0;
-				border-bottom: 1px solid #e5e7eb;
-			}
-		</style>
+		<link rel="stylesheet" href="/static/css/room.css"/>
 	</head>
 	<body>
 		<main class="room-container" hx-ext="ws" ws-connect={ wsURL }>
 			{ children... }
 		</main>
+		<script src="/static/js/room.js" defer></script>
 	</body>
 	</html>
+}
+
+templ pendingPlayersList(players []string) {
+	<h2>Players Joining</h2>
+	<ul id="room-players" class="player-list">
+		if len(players) == 0 {
+			<li id="empty-players-msg">Waiting for players to join...</li>
+		} else {
+			for _, player := range players {
+				@PlayerItem(player)
+			}
+		}
+	</ul>
 }
 
 templ RoomMemberPendingPage(room data.Room, players []string) {
@@ -53,18 +45,7 @@ templ RoomMemberPendingPage(room data.Room, players []string) {
 				<span><strong>Scale:</strong> { room.Scale.String() }</span>
 				<span><strong>Voting Time:</strong> { fmt.Sprintf("%d", room.VotingTime) }</span>
 			</div>
-
-			<h2>Players Joining</h2>
-			<!-- WebSocket listens for live updates -->
-			<ul id="room-players" class="player-list" hx-ext="ws" ws-connect={fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())}>
-				if len(players) == 0 {
-					<li id="empty-players-msg">Waiting for players to join...</li>
-				} else {
-					for _, player := range players {
-						@PlayerItem(player)
-					}
-				}
-			</ul>
+			@pendingPlayersList(players)
 		</div>
 	}
 }
@@ -77,19 +58,8 @@ templ RoomAdminPendingPage(room data.Room, players []string) {
 				<span><strong>Scale:</strong> { room.Scale.String() }</span>
 				<span><strong>Voting Time:</strong> { fmt.Sprintf("%d", room.VotingTime) }</span>
 			</div>
-
-			<h2>Players Joining</h2>
-			<!-- WebSocket listens for live updates -->
-			<ul id="room-players" class="player-list" hx-ext="ws" ws-connect="/api/v1/ws/rooms/">
-				if len(players) == 0 {
-					<li id="empty-players-msg">Waiting for players to join...</li>
-				} else {
-					for _, player := range players {
-						@PlayerItem(player)
-					}
-				}
-			</ul>
-			<button hx-post={templ.SafeURL(fmt.Sprintf("/api/v1/start/%s", room.ID.String()))} >
+			@pendingPlayersList(players)
+			<button hx-post={ templ.SafeURL(fmt.Sprintf("/api/v1/start/%s", room.ID.String())) }>
 				Start estimating
 			</button>
 		</div>
@@ -100,7 +70,7 @@ templ RoomOnGoingPage(room data.Room) {
 	@roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())) {
 		<div id="room-state">
 			<h1>{ room.Name }</h1>
-			<p id="game-live-banner">GAMe is live</p>
+			<p id="game-live-banner">Game is live</p>
 		</div>
 	}
 }
@@ -109,7 +79,7 @@ templ RoomFinishedPage(room data.Room) {
 	@roomLayout(room.Name, fmt.Sprintf("/api/v1/ws/rooms/%s", room.ID.String())) {
 		<div id="room-state">
 			<h1>{ room.Name }</h1>
-			<p id="lobby-ended-banner">this lobby has ended</p>
+			<p id="lobby-ended-banner">This lobby has ended</p>
 		</div>
 	}
 }
@@ -128,7 +98,7 @@ templ RoomNotFoundPage(roomID string) {
 
 // PlayerItem renders a single player name
 templ PlayerItem(player string) {
-	<li>{player}</li>
+	<li>{ player }</li>
 }
 
 templ NewPlayerOOBFragment(playerName string) {
@@ -139,8 +109,72 @@ templ NewPlayerOOBFragment(playerName string) {
 	<li id="empty-players-msg" hx-swap-oob="delete"></li>
 }
 
-templ EstimatingStartOOBFragment(word string) {
-	<ul id="room-players" hx-swap="beforeend">
-		<h1>{word}</h1>
+templ EstimatingStartOOBFragment(isAdmin bool, ticketURL string, readyCount int, totalPlayers int) {
+	<ul id="room-players" hx-swap-oob="innerHTML">
+		<div id="estimating-stage" class="estimating-stage">
+			<h2 class="estimating-title">Now estimating:</h2>
+
+			if isAdmin {
+				<form
+					id="ticket-link-form"
+					class="ticket-form"
+					ws-send
+					hx-vals='{"action":"set_ticket_url"}'
+				>
+					<label for="ticket-url">Ticket link</label>
+					<div class="ticket-input-row">
+						<input
+							id="ticket-url"
+							name="ticket_url"
+							type="url"
+							placeholder="https://jira.example.com/browse/PROJ-123"
+							value={ ticketURL }
+							required
+						/>
+						<button type="submit">Share link</button>
+					</div>
+				</form>
+			}
+
+			<div id="shared-ticket-link" class="ticket-display">
+				if ticketURL != "" {
+					<a href={ templ.SafeURL(ticketURL) } target="_blank" rel="noopener noreferrer">
+						{ ticketURL }
+					</a>
+				} else {
+					<span class="muted">No ticket link shared yet</span>
+				}
+			</div>
+
+			<div id="explanation-timer" class="explanation-timer">
+				<span>Time spent on explanation:</span>
+				<strong id="explanation-timer-value">00:00</strong>
+			</div>
+
+			<div class="ready-controls">
+				<button
+					type="button"
+					ws-send
+					hx-vals='{"action":"ready_to_estimate"}'
+				>
+					Ready to estimate
+				</button>
+				<span id="ready-count-label">
+					{ fmt.Sprintf("%d/%d players ready to estimate", readyCount, totalPlayers) }
+				</span>
+			</div>
+
+			if isAdmin {
+				<div class="admin-override">
+					<button
+						type="button"
+						ws-send
+						hx-vals='{"action":"force_start_estimating"}'
+					>
+						Start estimating
+					</button>
+				</div>
+			}
+		</div>
 	</ul>
 }

@@ -66,6 +66,7 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 				IsAdmin: true,
 			},
 		},
+		Tickets: []data.Ticket{},
 	}
 
 	v := validator.New()
@@ -295,7 +296,6 @@ func (app *application) joinRoomHandler(w http.ResponseWriter, r *http.Request) 
 }
 
 func (app *application) startEstimatingHandler(w http.ResponseWriter, r *http.Request) {
-
 	id, err := app.readUuidParam(r)
 	if err != nil {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
@@ -321,11 +321,12 @@ func (app *application) startEstimatingHandler(w http.ResponseWriter, r *http.Re
 	}
 
 	if room.Status != data.WaitingMembers {
-		app.returnApiErrorRepsonse(w, r, http.StatusBadRequest, "You can't start a session that is already in progress", nil)
+		app.returnApiErrorRepsonse(w, r, http.StatusBadRequest, "You can't start a session that is already in progress or finished", nil)
 		return
 	}
 
-	if isUserAdmin := isUserRoomAdmin(user, room); !isUserAdmin {
+	isUserAdmin := isUserRoomAdmin(user, room)
+	if !isUserAdmin {
 		app.returnApiErrorRepsonse(w, r, http.StatusForbidden, "Only room admins can start the estimation process", nil)
 		return
 	}
@@ -336,7 +337,7 @@ func (app *application) startEstimatingHandler(w http.ResponseWriter, r *http.Re
 
 	roomHub := app.hubs.GetOrCreate(room.ID.String())
 
-	if err := roomHub.BroadcastTemplate(context.Background(), ui.EstimatingStartOOBFragment(user.Name)); err != nil {
+	if err := roomHub.BroadcastTemplate(context.Background(), ui.EstimatingStartOOBFragment(isUserAdmin, "http://www.google.com", 1, len(room.Participants))); err != nil {
 		app.logger.Error("failed to broadcast new room", "error", err, "room_id", room.ID.String())
 	}
 }

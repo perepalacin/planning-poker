@@ -24,6 +24,8 @@ func (app *application) routes() http.Handler {
 	router.Handler(http.MethodGet, "/api/v1/ws/rooms/:id", app.requireAuthenticatedUser(http.HandlerFunc(app.joinRoomHubHanlder)))
 	router.Handler(http.MethodPost, "/api/v1/start/:id", app.requireAuthenticatedUser(http.HandlerFunc(app.startEstimatingHandler)))
 
+	router.Handler(http.MethodPost, "/api/v1/submit-ticket/:roomId", app.requireAuthenticatedUser(http.HandlerFunc(app.submitTicketForEstimation)))
+
 	router.HandlerFunc(http.MethodGet, "/api/v1/rooms-dump", app.roomsDBDump)
 	router.HandlerFunc(http.MethodGet, "/api/v1/users-dump", app.usersDBDump)
 
