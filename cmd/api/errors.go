@@ -6,67 +6,75 @@ import (
 	"runtime/debug"
 )
 
+type LogLevel int
+
+const (
+	INFO LogLevel = iota
+	DEBUG
+	WARN
+	ERROR
+)
+
+type apiErrorResponse struct {
+	Status  int
+	Message string
+	Err     error
+}
+
 func (app *application) logError(r *http.Request, err error) {
 	var (
 		method = r.Method
 		uri    = r.URL.RequestURI()
 		trace  = string(debug.Stack())
 	)
-
 	app.logger.Error(err.Error(), "method", method, "uri", uri, "trace", trace)
 }
 
-func (app *application) errorResponse(w http.ResponseWriter, r *http.Request, status int, message any) {
-	env := envelope{"error": message}
-
-	err := app.writeJSON(w, status, env, nil)
+func (app *application) errorResponse(w http.ResponseWriter, r *http.Request, apiError apiErrorResponse) {
+	responseData := envelope{
+		"status":  apiError.Status,
+		"message": apiError.Message,
+	}
+	err := app.writeJSON(w, apiError.Status, responseData, nil)
 	if err != nil {
 		app.logError(r, err)
 		w.WriteHeader(500)
 	}
 }
 
-func (app *application) serverErrorResponse(w http.ResponseWriter, r *http.Request, err error) {
-	app.logError(r, err)
-	message := "The server encountered a problem and could not process your request"
-	app.errorResponse(w, r, http.StatusInternalServerError, message)
+func (e *apiErrorResponse) Error() string {
+	if e.Err != nil {
+		return fmt.Sprintf("%s: %v", e.Message, e.Err)
+	}
+	return e.Message
 }
 
-func (app *application) notFoundResponse(w http.ResponseWriter, r *http.Request) {
-	message := "The requested resource couldn't be found"
-	app.errorResponse(w, r, http.StatusNotFound, message)
+func (e *apiErrorResponse) Unwrap() error { return e.Err }
+
+// message refers to the message that the user will see, err is just for internal logging
+func (app *application) returnApiErrorRepsonse(w http.ResponseWriter, r *http.Request, status int, message string, err error) {
+	errMsg := "<nil>"
+	if err != nil {
+		errMsg = err.Error()
+	}
+	switch {
+	case status >= http.StatusInternalServerError:
+		app.logger.Error(fmt.Sprintf("Message: ", message, " errors: ", errMsg))
+		if err != nil {
+			app.logError((r), err)
+		}
+	default:
+		app.logger.Info(fmt.Sprintf("Message: ", message, " errors: ", errMsg))
+	}
+	apiError := apiErrorResponse{
+		Status:  status,
+		Message: message,
+		Err:     err,
+	}
+
+	app.errorResponse(w, r, apiError)
 }
 
-func (app *application) methodNotAllowedResponse(w http.ResponseWriter, r *http.Request) {
-	message := fmt.Sprintf("The %s method is not supported for this resource", r.Method)
-	app.errorResponse(w, r, http.StatusMethodNotAllowed, message)
-}
-
-func (app *application) badRequestResponse(w http.ResponseWriter, r *http.Request, err error) {
-	app.errorResponse(w, r, http.StatusBadRequest, err.Error())
-}
-
-func (app *application) failedValidationResponse(w http.ResponseWriter, r *http.Request, errors map[string]string) {
-	app.errorResponse(w, r, http.StatusBadRequest, errors)
-}
-
-func (app *application) unauthenticatedErrorResponse(w http.ResponseWriter, r *http.Request) {
-	message := "the user is not authenticated and thus can't issue this request"
-	app.errorResponse(w, r, http.StatusUnauthorized, message)
-}
-
-func (app *application) conflictRequestResponse(w http.ResponseWriter, r *http.Request, message string) {
-	app.logger.Warn(message)
-	app.errorResponse(w, r, http.StatusBadRequest, message)
-}
-
-func (app *application) unauthorizedRequestResponse(w http.ResponseWriter, r *http.Request, resource string, userId string) {
-	message := fmt.Sprintf("User trying to reach unauthenitcated resource: %s, user ID: %s", resource, userId)
-	app.logger.Warn(message)
-	app.errorResponse(w, r, http.StatusUnauthorized, message)
-}
-
-func (app *application) forbiddenRequestResponse(w http.ResponseWriter, r *http.Request, message string) {
-	app.logger.Warn(message)
-	app.errorResponse(w, r, http.StatusForbidden, message)
-}
+// func (app *application) failedValidationResponse(w http.ResponseWriter, r *http.Request, errors validator.ValidatorError) {
+// 	app.errorResponse(w, r, http.StatusBadRequest, errors)
+// }

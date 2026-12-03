@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -37,22 +36,18 @@ func (app *application) listAllOpenRooms() []data.Room {
 	return rooms
 }
 
-func (app *application) findById(id uuid.UUID) (data.Room, bool) {
-	return app.roomDatabase.FindById(id.String())
-}
-
 func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request) {
 	app.logger.Info("Creating new room")
 	var input data.CreateRoomRequest
 
 	if err := app.readJSON(w, r, &input); err != nil {
-		app.badRequestResponse(w, r, err)
+		app.returnApiErrorRepsonse(w, r, http.StatusBadRequest, "Failed to parse the payload provided by the user", err)
 		return
 	}
 
 	adminUser, ok := app.getContextUser(r)
 	if !ok {
-		app.unauthenticatedErrorResponse(w, r)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnauthorized, "principal could not be found", nil)
 		return
 	}
 
@@ -75,7 +70,7 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 
 	v := validator.New()
 	if data.ValidateRoom(v, &newRoom); !v.Valid() {
-		app.failedValidationResponse(w, r, v.Errors)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnprocessableEntity, "payload is not properly formatted", &v.Errors)
 		return
 	}
 
@@ -90,11 +85,11 @@ func (app *application) createRoomHandler(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusCreated)
 }
 
-func (app *application) roomsPageHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) listAllRoomsPageHandler(w http.ResponseWriter, r *http.Request) {
 	rooms := app.listAllOpenRooms()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := ui.RoomsPage(rooms).Render(r.Context(), w); err != nil {
-		app.serverErrorResponse(w, r, err)
+		app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 	}
 }
 
@@ -126,7 +121,7 @@ func (app *application) joinRoomHubHanlder(w http.ResponseWriter, r *http.Reques
 	id, err := app.readUuidParam(r)
 	if err != nil {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 		return
 	}
@@ -135,7 +130,7 @@ func (app *application) joinRoomHubHanlder(w http.ResponseWriter, r *http.Reques
 
 	if !ok {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 		return
 	}
@@ -162,12 +157,12 @@ func (app *application) joinRoomHubHanlder(w http.ResponseWriter, r *http.Reques
 	}
 }
 
-func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) getRoomByIdPageHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	id, err := app.readUuidParam(r)
 	if err != nil {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 		return
 	}
@@ -176,14 +171,14 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 
 	if !ok {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 		return
 	}
 
 	user, ok := app.getContextUser(r)
 	if !ok {
-		app.unauthenticatedErrorResponse(w, r)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnauthorized, "principal could not be found", nil)
 		return
 	}
 
@@ -197,24 +192,24 @@ func (app *application) getRoomPageHandler(w http.ResponseWriter, r *http.Reques
 		}
 		if isUserAdmin {
 			if err := ui.RoomAdminPendingPage(room, names).Render(r.Context(), w); err != nil {
-				app.serverErrorResponse(w, r, err)
+				app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 			}
 		} else {
 			if err := ui.RoomMemberPendingPage(room, names).Render(r.Context(), w); err != nil {
-				app.serverErrorResponse(w, r, err)
+				app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 			}
 		}
 	case data.OnGoing:
 		if err := ui.RoomOnGoingPage(room).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 	case data.Finished:
 		if err := ui.RoomFinishedPage(room).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 	default:
 		if err := ui.RoomNotFoundPage(room.ID.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 	}
 }
@@ -230,50 +225,50 @@ func (app *application) joinRoomHandler(w http.ResponseWriter, r *http.Request) 
 	id, err := app.readUuidParam(r)
 	if err != nil {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 		return
 	}
 
 	user, ok := app.getContextUser(r)
 	if !ok {
-		app.unauthenticatedErrorResponse(w, r)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnauthorized, "principal could not be found", nil)
 		return
 	}
 
 	room, ok := app.roomDatabase.FindById(id.String())
 	if !ok {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 			return
 		}
-		app.notFoundResponse(w, r)
+		app.returnApiErrorRepsonse(w, r, http.StatusNotFound, "the resource you are trying to access doesn't exist", nil)
 		return
 	}
 
 	if room.Status != data.WaitingMembers {
-		app.badRequestResponse(w, r, errors.New("You can't join a session that is already in progress"))
+		app.returnApiErrorRepsonse(w, r, http.StatusBadRequest, "you can't join a session that is already in progress", nil)
 		return
 	}
 
 	var input data.JoinRoomRequest
 
 	if err := app.readJSON(w, r, &input); err != nil {
-		app.badRequestResponse(w, r, err)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnprocessableEntity, "payload could not be processed", nil)
 		return
 	}
 
 	if input.Password == "" {
-		app.badRequestResponse(w, r, errors.New("Password must be provided"))
+		app.returnApiErrorRepsonse(w, r, http.StatusBadRequest, "password must be provided", nil)
 		return
 	} else if input.Password != room.Password {
-		app.unauthorizedRequestResponse(w, r, "room: "+room.ID.String(), user.ID.String())
+		app.returnApiErrorRepsonse(w, r, http.StatusUnauthorized, "wrong password, room: "+room.ID.String(), nil)
 		return
 	}
 
 	for _, p := range room.Participants {
 		if p.User.ID == user.ID {
-			app.conflictRequestResponse(w, r, "This user already belongs to this room")
+			app.returnApiErrorRepsonse(w, r, http.StatusConflict, "this user already belongs to this room", nil)
 			return
 		}
 	}
@@ -299,34 +294,34 @@ func (app *application) startEstimatingHandler(w http.ResponseWriter, r *http.Re
 	id, err := app.readUuidParam(r)
 	if err != nil {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
 		return
 	}
 
 	user, ok := app.getContextUser(r)
 	if !ok {
-		app.unauthenticatedErrorResponse(w, r)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnauthorized, "principal could not be found", nil)
 		return
 	}
 
 	room, ok := app.roomDatabase.FindById(id.String())
 	if !ok {
 		if err := ui.RoomNotFoundPage(id.String()).Render(r.Context(), w); err != nil {
-			app.serverErrorResponse(w, r, err)
+			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 			return
 		}
-		app.notFoundResponse(w, r)
+		app.returnApiErrorRepsonse(w, r, http.StatusNotFound, "the resource you are trying to access could not be found", nil)
 		return
 	}
 
 	if room.Status != data.WaitingMembers {
-		app.badRequestResponse(w, r, errors.New("You can't start a session that is already in progress"))
+		app.returnApiErrorRepsonse(w, r, http.StatusBadRequest, "You can't start a session that is already in progress", nil)
 		return
 	}
 
 	if isUserAdmin := isUserRoomAdmin(user, room); !isUserAdmin {
-		app.forbiddenRequestResponse(w, r, "Only room admins can start the estimation process")
+		app.returnApiErrorRepsonse(w, r, http.StatusForbidden, "Only room admins can start the estimation process", nil)
 		return
 	}
 

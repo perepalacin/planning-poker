@@ -16,11 +16,11 @@ func (app *application) getContextUser(r *http.Request) (data.User, bool) {
 	return user, ok
 }
 
-func (app *application) signUpHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) signUpUserHandler(w http.ResponseWriter, r *http.Request) {
 	var input data.CreateUserRequest
 
 	if err := app.readJSON(w, r, &input); err != nil {
-		app.badRequestResponse(w, r, err)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnprocessableEntity, "payload could not be processed", nil)
 		return
 	}
 
@@ -32,7 +32,7 @@ func (app *application) signUpHandler(w http.ResponseWriter, r *http.Request) {
 
 	v := validator.New()
 	if data.ValidateUser(v, &newUser); !v.Valid() {
-		app.failedValidationResponse(w, r, v.Errors)
+		app.returnApiErrorRepsonse(w, r, http.StatusUnprocessableEntity, "payload is not properly formatted", &v.Errors)
 		return
 	}
 
@@ -56,7 +56,7 @@ func (app *application) loginPageHandler(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusCreated)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := ui.SignUpPage().Render(r.Context(), w); err != nil {
-		app.serverErrorResponse(w, r, err)
+		app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 	}
 }
 

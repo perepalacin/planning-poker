@@ -5,14 +5,28 @@ import (
 	"slices"
 )
 
+type ValidatorError map[string]string
+
 // Validator type which contains a map of validation errors
 type Validator struct {
-	Errors map[string]string
+	Errors ValidatorError
+}
+
+func (v *ValidatorError) Error() string {
+	if len(*v) == 0 {
+		return ""
+	}
+
+	errMsg := ""
+	for _, err := range *v {
+		errMsg = errMsg + err
+	}
+	return errMsg
 }
 
 // Helper which creates a new Validator instance with an empty errors map
 func New() *Validator {
-	return &Validator{Errors: make(map[string]string)}
+	return &Validator{Errors: make(ValidatorError)}
 }
 
 // Returns true if the errors map doesn't contain any entries
