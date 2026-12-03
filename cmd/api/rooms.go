@@ -91,6 +91,7 @@ func (app *application) listAllRoomsPageHandler(w http.ResponseWriter, r *http.R
 	if err := ui.RoomsPage(rooms).Render(r.Context(), w); err != nil {
 		app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 	}
+	return
 }
 
 func (app *application) joinLobbyHubHanlder(w http.ResponseWriter, r *http.Request) {
@@ -199,18 +200,22 @@ func (app *application) getRoomByIdPageHandler(w http.ResponseWriter, r *http.Re
 				app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 			}
 		}
+		return
 	case data.OnGoing:
 		if err := ui.RoomOnGoingPage(room).Render(r.Context(), w); err != nil {
 			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
+		return
 	case data.Finished:
 		if err := ui.RoomFinishedPage(room).Render(r.Context(), w); err != nil {
 			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
+		return
 	default:
 		if err := ui.RoomNotFoundPage(room.ID.String()).Render(r.Context(), w); err != nil {
 			app.returnApiErrorRepsonse(w, r, http.StatusInternalServerError, "failed to generate the html template", err)
 		}
+		return
 	}
 }
 
@@ -334,7 +339,6 @@ func (app *application) startEstimatingHandler(w http.ResponseWriter, r *http.Re
 	if err := roomHub.BroadcastTemplate(context.Background(), ui.EstimatingStartOOBFragment(user.Name)); err != nil {
 		app.logger.Error("failed to broadcast new room", "error", err, "room_id", room.ID.String())
 	}
-
 }
 
 func isUserRoomAdmin(user data.User, room data.Room) bool {

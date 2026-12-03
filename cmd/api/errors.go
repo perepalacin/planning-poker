@@ -75,6 +75,12 @@ func (app *application) returnApiErrorRepsonse(w http.ResponseWriter, r *http.Re
 	app.errorResponse(w, r, apiError)
 }
 
-// func (app *application) failedValidationResponse(w http.ResponseWriter, r *http.Request, errors validator.ValidatorError) {
-// 	app.errorResponse(w, r, http.StatusBadRequest, errors)
-// }
+func (app *application) notFoundResponse(w http.ResponseWriter, r *http.Request) {
+	message := "The requested resource couldn't be found"
+	app.returnApiErrorRepsonse(w, r, http.StatusNotFound, message, nil)
+}
+
+func (app *application) methodNotAllowedResponse(w http.ResponseWriter, r *http.Request) {
+	message := fmt.Sprintf("The %s method is not supported for this resource", r.Method)
+	app.returnApiErrorRepsonse(w, r, http.StatusMethodNotAllowed, message, nil)
+}
